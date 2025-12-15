@@ -1,0 +1,106 @@
+<div class="container mx-auto p-4">
+  <h1 class="text-2xl font-bold mb-4 text-gray-800">自動分析コントロール</h1>
+
+  <div class="bg-white p-6 rounded shadow-md border border-gray-200">
+    <div class="mb-4">
+      <label class="block text-gray-700 text-sm font-bold mb-2">
+        実行間隔 (秒)
+      </label>
+      <input type="number" id="interval-input" value="60" min="10" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+    </div>
+
+    <div class="flex gap-4">
+      <button id="start-btn" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+        開始
+      </button>
+      <button id="stop-btn" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" disabled>
+        停止
+      </button>
+    </div>
+
+    <div id="status-display" class="mt-4 p-2 bg-gray-100 rounded text-sm text-gray-600">
+      ステータス: 停止中
+    </div>
+    
+    <div id="logs" class="mt-4 h-64 overflow-y-auto bg-black text-green-400 p-2 text-xs font-mono rounded">
+      <div>[System] Ready...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let timerId = null;
+  const startBtn = document.getElementById('start-btn');
+  const stopBtn = document.getElementById('stop-btn');
+  const intervalInput = document.getElementById('interval-input');
+  const statusDisplay = document.getElementById('status-display');
+  const logs = document.getElementById('logs');
+
+  const addLog = (msg) => {
+    const div = document.createElement('div');
+    const time = new Date().toLocaleTimeString();
+    div.textContent = `[${time}] ${msg}`;
+    logs.appendChild(div);
+    logs.scrollTop = logs.scrollHeight;
+  };
+
+  const executeAnalyze = async () => {
+    addLog('Analyzing market...');
+    try {
+      const response = await fetch('/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        }
+      });
+      
+      if (response.ok) {
+        addLog('Success: Analyze request sent');
+      } else {
+        addLog('Error: Request failed');
+      }
+    } catch (e) {
+      addLog(`Error: ${e.message}`);
+    }
+  };
+
+  startBtn.addEventListener('click', () => {
+    const intervalSec = parseInt(intervalInput.value, 10);
+    if (intervalSec < 5) {
+      alert('間隔は5秒以上にしてください');
+      return;
+    }
+
+    // UI更新
+    startBtn.disabled = true;
+    startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    stopBtn.disabled = false;
+    stopBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    intervalInput.disabled = true;
+    statusDisplay.textContent = `ステータス: 実行中 (${intervalSec}秒間隔)`;
+    addLog('Started automatic analysis');
+
+    // 初回実行
+    executeAnalyze();
+
+    // タイマーセット
+    timerId = setInterval(executeAnalyze, intervalSec * 1000);
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+
+    // UI更新
+    startBtn.disabled = false;
+    startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    stopBtn.disabled = true;
+    stopBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    intervalInput.disabled = false;
+    statusDisplay.textContent = 'ステータス: 停止中';
+    addLog('Stopped automatic analysis');
+  });
+</script>

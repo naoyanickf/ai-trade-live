@@ -1,4 +1,8 @@
 Rails.application.routes.draw do
+  namespace :tools do
+    get "control", to: "control#index"
+  end
+  get "tools/index"
   get "stream/index"
   mount ActionCable.server => "/cable"
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

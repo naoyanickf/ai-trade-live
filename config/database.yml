@@ -18,8 +18,15 @@ default: &default
   socket: /tmp/mysql.sock
 
 development:
-  <<: *default
-  database: aivtuberapp_development
+  primary: &primary_development
+    <<: *default
+    database: aivtuberapp_development
+  cache:
+    <<: *primary_development
+  queue:
+    <<: *primary_development
+  cable:
+    <<: *primary_development  
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
