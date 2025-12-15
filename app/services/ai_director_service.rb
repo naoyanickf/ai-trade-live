@@ -1,4 +1,5 @@
 class AiDirectorService
+  CHARACTER_NAME = "AIずんだもん"
   def self.analyze_and_speak
     # 1. 市場データの取得
     data = MarketDataService.fetch_btc_data
@@ -41,7 +42,7 @@ class AiDirectorService
     # 4. 発言（Comment保存 -> TTS & Broadcast）
     if ai_comment.present?
       # role: :system で保存してシステム発言として扱う
-      comment = Comment.create!(content: ai_comment, author: "AI VTuber", role: :system)
+      comment = Comment.create!(content: ai_comment, author: CHARACTER_NAME, role: :system)
       # モデルの after_create や controller のロジックに任せるか、ここで明示的に speak を呼ぶ
       # ここでは Comment モデルの save 後のフックがない前提で、手動で speak を呼びます（モデルに speak メソッドを実装済み）
       SpeakJob.perform_later(comment)

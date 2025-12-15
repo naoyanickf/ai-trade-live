@@ -7,17 +7,24 @@ class Comment < ApplicationRecord
   def speak
     return if content.blank?
 
-    # OpenAI設定
-    client = OpenAI::Client.new(access_token: ENV["OPENAI_API_KEY"])
+    # TTSプロバイダーの切り替え (openai or voicevox)
+    provider = ENV["TTS_PROVIDER"] || "openai"
 
-    # TTS (Text to Speech) 実行
-    response = client.audio.speech(
-      parameters: {
-        model: "tts-1",
-        input: content,
-        voice: "alloy" # alloy, echo, fable, onyx, nova, shimmer
-      }
-    )
+    response = if provider == "voicevox"
+      VoicevoxService.generate_audio(content)
+    else
+      # OpenAI設定
+      client = OpenAI::Client.new(access_token: ENV["OPENAI_API_KEY"])
+      client.audio.speech(
+        parameters: {
+          model: "tts-1",
+          input: content,
+          voice: "alloy"
+        }
+      )
+    end
+
+    return unless response # 失敗時は中断
 
     # 音声ファイルの保存先 (public/audios/)
     dir_path = Rails.public_path.join("audios")

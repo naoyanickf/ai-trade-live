@@ -63,20 +63,32 @@
 <script type="module">
   import consumer from "channels/consumer"
 
+  /* コメントエリア (下60%) */
   const avatarImg = document.getElementById('avatar');
   const commentArea = document.getElementById('comment-area');
   let audioContext = null;
   let analyser = null;
 
-  // ブラウザの音声再生ポリシー対策（初回クリックで初期化）
-  document.body.addEventListener('click', () => {
-    if (!audioContext) initAudio();
-  });
+  // ブラウザの音声再生ポリシー対策（ユーザー操作でコンテキストを有効化）
+  const enableAudio = async () => {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
+    console.log("AudioContext State:", audioContext.state);
+  };
+  
+  const setupAudioListeners = () => {
+    document.body.addEventListener('click', enableAudio, { once: true });
+    document.body.addEventListener('keydown', enableAudio, { once: true });
+    document.body.addEventListener('touchstart', enableAudio, { once: true });
+  };
 
-  function initAudio() {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    console.log("AudioContext Initialized");
-  }
+  // 即時実行（初回ロード用）とTurbo遷移時用
+  setupAudioListeners();
+  document.addEventListener("turbo:load", setupAudioListeners, { once: true });
 
   // ActionCableの接続
   consumer.subscriptions.create("StreamChannel", {
@@ -97,24 +109,35 @@
       if (data.audio_url) {
         console.log("Calling playAudio with:", data.audio_url);
         playAudio(data.audio_url);
-      } else {
-        console.log("No audio_url in data");
       }
     }
   });
 
   function addComment(author, text) {
     const div = document.createElement('div');
+    const now = new Date();
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+    
     div.className = "bg-gray-800 p-2 rounded text-sm text-gray-200 break-words";
-    div.innerHTML = `<span class="font-bold text-green-400 block text-xs mb-1">${author}</span>${text}`;
+    div.innerHTML = `
+      <div class="flex items-center gap-2 mb-1">
+        <span class="font-bold text-green-400 text-xs">${author}</span>
+        <span class="text-gray-500 text-xs">${timeStr}</span>
+      </div>
+      <div>${text}</div>
+    `;
     commentArea.appendChild(div);
     commentArea.scrollTop = commentArea.scrollHeight;
   }
 
   async function playAudio(url) {
-    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    console.log(audioContext.state)
-    if (audioContext.state === 'suspended') await audioContext.resume();
+    // 再生時にコンテキストがない、またはサスペンド状態なら復帰を試みる
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
+    }
 
     try {
       const response = await fetch(url);
