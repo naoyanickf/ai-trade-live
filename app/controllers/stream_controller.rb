@@ -3,7 +3,7 @@ require "fileutils"
 
 class StreamController < ApplicationController
   # APIとして叩くため、CSRF対策を無効化（必要に応じて認証を入れてください）
-  skip_before_action :verify_authenticity_token, only: [ :speak ]
+  skip_before_action :verify_authenticity_token
 
   def index
     # 配信画面の表示
@@ -22,5 +22,12 @@ class StreamController < ApplicationController
     SpeakJob.perform_later(comment)
 
     render json: { status: "queued", message: "Speech processing started" }
+  end
+
+  def analyze
+    # 非同期で実行する方が望ましいが、簡易実装としてここで呼ぶ
+    # 本番では Job にして perform_later するのが良い
+    AiDirectorService.analyze_and_speak
+    render json: { status: "analyzed" }
   end
 end

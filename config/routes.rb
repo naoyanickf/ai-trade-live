@@ -15,4 +15,5 @@ Rails.application.routes.draw do
   # root "posts#index"
   root "stream#index"       # 配信画面
   post "speak", to: "stream#speak" # 発言API
+  post "analyze", to: "stream#analyze" # 分析実行API
 end
