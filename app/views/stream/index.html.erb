@@ -130,7 +130,20 @@
     commentArea.scrollTop = commentArea.scrollHeight;
   }
 
+  let audioQueue = [];
+  let isPlaying = false;
+
   async function playAudio(url) {
+    audioQueue.push(url);
+    processQueue();
+  }
+
+  async function processQueue() {
+    if (isPlaying || audioQueue.length === 0) return;
+
+    isPlaying = true;
+    const url = audioQueue.shift();
+
     // 再生時にコンテキストがない、またはサスペンド状態なら復帰を試みる
     if (!audioContext) {
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -158,10 +171,13 @@
 
       source.onended = () => {
         avatarImg.src = "/avatar_idle.png";
-        // アニメーションループを停止するフラグ等をここで管理しても良い
+        isPlaying = false;
+        processQueue(); // 次の音声を再生
       };
     } catch (e) {
       console.error("Audio play error:", e);
+      isPlaying = false;
+      processQueue();
     }
   }
 
