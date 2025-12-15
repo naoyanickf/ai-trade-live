@@ -11,42 +11,15 @@ class StreamController < ApplicationController
 
   def speak
     text = params[:text]
+    author = params[:author] || "名無し" # デフォルト値
     return render json: { error: "No text provided" }, status: 400 if text.blank?
 
-    # OpenAI設定
-    client = OpenAI::Client.new(access_token: ENV["OPENAI_API_KEY"])
+    # コメントを保存
+    comment = Comment.create!(content: text, author: author)
 
-    begin
-      # TTS (Text to Speech) 実行
-      response = client.audio.speech(
-        parameters: {
-          model: "tts-1",
-          input: text,
-          voice: "alloy" # alloy, echo, fable, onyx, nova, shimmer
-        }
-      )
+    # Jobに処理を移譲
+    SpeakJob.perform_later(comment)
 
-      # 音声ファイルの保存先 (public/audios/)
-      dir_path = Rails.public_path.join("audios")
-      FileUtils.mkdir_p(dir_path)
-
-      filename = "speech_#{Time.now.to_i}.mp3"
-      file_path = dir_path.join(filename)
-
-      File.open(file_path, "wb") do |file|
-        file.write(response)
-      end
-
-      # ActionCableで配信画面に通知
-      Rails.logger.info "Broadcasting to stream_channel: #{filename}"
-      ActionCable.server.broadcast(
-        "stream_channel",
-        { audio_url: "/audios/#{filename}", text: text }
-      )
-
-      render json: { status: "success", file: filename }
-    rescue => e
-      render json: { error: e.message }, status: 500
-    end
+    render json: { status: "queued", message: "Speech processing started" }
   end
 end
