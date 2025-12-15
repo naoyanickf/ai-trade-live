@@ -12,10 +12,11 @@ class StreamController < ApplicationController
   def speak
     text = params[:text]
     author = params[:author] || "名無し" # デフォルト値
+    role = Comment.roles[:external]
     return render json: { error: "No text provided" }, status: 400 if text.blank?
 
     # コメントを保存
-    comment = Comment.create!(content: text, author: author)
+    comment = Comment.create!(content: text, author: author, role: role)
 
     # Jobに処理を移譲
     SpeakJob.perform_later(comment)

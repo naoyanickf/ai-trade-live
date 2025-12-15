@@ -1,19 +1,34 @@
 <style>
-  body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background-color: #00FF00; }
-  .container { display: flex; width: 100%; height: 100%; }
-  
-  /* 右側：AIエリア */
-  .avatar-area {
-    width: 30%; display: flex; align-items: center; justify-content: center;
-    background-color: #222; position: relative; flex-direction: column;
-  }
-  .avatar-img { max-width: 90%; height: auto; }
+  body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; }
+  .stream-wrapper { display: flex; width: 100%; height: 100%; }
   
   /* 左側：チャートエリア */
   .chart-area { width: 70%; height: 100%; }
+  
+  /* 右側全体 */
+  .right-sidebar {
+    width: 30%; height: 100%; display: flex; flex-direction: column;
+    background-color: #222; border-left: 1px solid #444;
+  }
+  /* AIエリア (上40%) */
+  .avatar-area {
+    width: 100%; height: 40%; 
+    display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid #444;
+    position: relative;
+  }
+  .avatar-img { max-height: 90%; width: auto; max-width: 90%; }
+  
+  /* コメントエリア (下60%) */
+  .comment-area {
+    width: 100%; height: 60%;
+    overflow-y: auto;
+    background-color: #1a1a1a;
+    padding: 10px;
+  }
 </style>
 
-<div class="container">
+<div class="stream-wrapper">
   <div class="chart-area">
     <div class="tradingview-widget-container" style="height:100%;width:100%">
       <div id="tradingview_chart" style="height:100%;width:100%"></div>
@@ -35,8 +50,13 @@
     </div>
   </div>
 
-  <div class="avatar-area">
-    <img id="avatar" src="/avatar_idle.png" class="avatar-img">
+  <div class="right-sidebar">
+    <div class="avatar-area">
+      <img id="avatar" src="/avatar_idle.png" class="avatar-img">
+    </div>
+    <div id="comment-area" class="comment-area flex flex-col gap-2">
+      <!-- コメント一覧 -->
+    </div>
   </div>
 </div>
 
@@ -44,6 +64,7 @@
   import consumer from "channels/consumer"
 
   const avatarImg = document.getElementById('avatar');
+  const commentArea = document.getElementById('comment-area');
   let audioContext = null;
   let analyser = null;
 
@@ -67,6 +88,12 @@
     },
     received(data) {
       console.log("Received data:", data);
+      
+      // コメント表示
+      if (data.text) {
+        addComment(data.author || "Guest", data.text);
+      }
+
       if (data.audio_url) {
         console.log("Calling playAudio with:", data.audio_url);
         playAudio(data.audio_url);
@@ -75,6 +102,14 @@
       }
     }
   });
+
+  function addComment(author, text) {
+    const div = document.createElement('div');
+    div.className = "bg-gray-800 p-2 rounded text-sm text-gray-200 break-words";
+    div.innerHTML = `<span class="font-bold text-green-400 block text-xs mb-1">${author}</span>${text}`;
+    commentArea.appendChild(div);
+    commentArea.scrollTop = commentArea.scrollHeight;
+  }
 
   async function playAudio(url) {
     if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
