@@ -17,7 +17,8 @@ class VoicevoxService
       return nil
     end
 
-    query_json = query_response.body
+    query_data = JSON.parse(query_response.body)
+    query_data["speedScale"] = 1.2 # 少し早くする
 
     # 2. 音声合成の実行
     synthesis_uri = URI("#{BASE_URL}/synthesis")
@@ -26,7 +27,7 @@ class VoicevoxService
     http = Net::HTTP.new(synthesis_uri.host, synthesis_uri.port)
     request = Net::HTTP::Post.new(synthesis_uri.request_uri)
     request["Content-Type"] = "application/json"
-    request.body = query_json
+    request.body = query_data.to_json
 
     response = http.request(request)
 
